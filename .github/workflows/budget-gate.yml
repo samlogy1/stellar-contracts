@@ -45,8 +45,24 @@ jobs:
           # (build-fixture.sh, build scripts), which could read the key.
           BUDGET_GATE_SECRET_KEY: ${{ github.event_name == 'push' && secrets.BUDGET_GATE_SECRET_KEY || '' }}
 
+      # Temporary: unreleased core (main, with --execute) and the Action's execute input (action #99).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: BudgetGate/soroban-budget-core
+          ref: 1bac0a4fc8584af91b22653495b04c127ab37e3d
+          path: .core-src
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: .core-src/go.mod
+          cache: false
+      - name: Build core
+        run: cd .core-src && go build -o "$RUNNER_TEMP/budget-core" .
+
       - name: Run Budget Gate
-        uses: BudgetGate/soroban-budget-action@v0.2.2
+        uses: BudgetGate/soroban-budget-action@5ed955b72330a0c66a876f970bf29ab1062763ed
         with:
           fixture-path: budget/fixture.json
-          binary-version: '0.2.5'
+          binary-path: ${{ runner.temp }}/budget-core
+          execute: true
+        env:
+          BUDGET_GATE_SECRET_KEY: ${{ github.event_name == 'push' && secrets.BUDGET_GATE_SECRET_KEY || env.BUDGET_GATE_SECRET_KEY }}
